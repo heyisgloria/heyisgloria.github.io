@@ -11,13 +11,28 @@ if (!window.API) store2('src', B.source);
 const uid = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 // B.api is the address of the helper in Gloria's Google account (google/Code.gs). Empty = not connected yet.
 const send_ = (p, b, o) => fetch(B.api, { method: 'POST', body: JSON.stringify({ p, b }), ...o });                 // sent as plain text on purpose, so browsers do not ask first
-const api = window.API || (async (p, b = {}) => { if (!B.api) return { ok: false, error: 'This opens very soon. Please email me for now.' }; const j = await (await send_(p, b)).json().catch(() => ({ error: '' })); return { ok: !('error' in j), ...j }; });
+// Bookings go straight to Cal.com, which makes the Google Meet call and sends the emails.
+const cal = (p, v, o) => fetch('https://api.cal.com/v2/' + p, { ...o, headers: { 'cal-api-version': v, ...(o && { 'content-type': 'application/json' }) } }).then(async r => ({ code: r.status, ...await r.json().catch(() => ({})) }));
+const CAL = {
+  async slots() {
+    const now = Date.now(), r = await cal(`slots?eventTypeId=${B.cal}&start=${new Date(now).toISOString()}&end=${new Date(now + 31 * 864e5).toISOString()}`, '2024-09-04');
+    return r.status === 'success' ? { ok: true, slots: Object.values(r.data).flat().map(x => Date.parse(x.start)).sort((a, b) => a - b) } : { ok: false };
+  },
+  async lead() { return { ok: true, id: 'here' }; },                       // the answers travel with the booking
+  async book({ slot }) {
+    const t = v => String(v || '').trim(), r = await cal('bookings', '2024-08-13', { method: 'POST', body: JSON.stringify({ eventTypeId: B.cal, start: new Date(slot).toISOString(), attendee: { name: t(A.name), email: t(A.email), timeZone: tz, language: 'en' },
+      bookingFieldsResponses: { 'phone-number': t(A.phone), business: t(A.business), place: A.place === 'Nigeria' ? 'Nigeria' : 'Outside Nigeria', need: A.need, source: B.source } }) });
+    if (r.status === 'success') return { ok: true, meet: [r.data.location, r.data.meetingUrl].find(x => /^https:\/\/meet\.google\.com\//.test(x)) };
+    const why = JSON.stringify(r.error || ''); return { ok: false, error: r.code === 409 || /already|not available|no.?available|out of bounds|conflict/i.test(why) ? 'taken' : /email/i.test(why) ? 'email' : '' };
+  },
+};
+const api = window.API || (B.cal ? async (p, b) => CAL[p] ? CAL[p](b || {}) : { ok: false, error: '' } : async (p, b = {}) => { if (!B.api) return { ok: false, error: 'This opens very soon. Please email me for now.' }; const j = await (await send_(p, b)).json().catch(() => ({ error: '' })); return { ok: !('error' in j), ...j }; });
 
 // ---------- counting visits: a random number, no names, no cookies
 let visitor = store('v'); if (!visitor) store('v', visitor = uid());
 const session = uid(), t0 = Date.now();
 let queue = [], qT;
-const flush = () => { clearTimeout(qT); qT = 0; if (!queue.length || !B.api) return; const list = queue; queue = []; send_('e', { visitor, session, source: B.source, list }, { keepalive: true }).catch(() => {}); };
+const flush = () => { clearTimeout(qT); qT = 0; if (!queue.length || !B.api) return; const list = queue; queue = []; send_('e', { visitor, session, source: B.source, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, list }, { keepalive: true }).catch(() => {}); };
 const track = (type, target, value) => {                                   // saved up and sent together, so the page stays quick
   if (window.API) return; queue.push({ type, target, value, ts: Date.now() }); qT ||= setTimeout(flush, type === 'view' ? 1500 : 6000);
 };
@@ -77,10 +92,12 @@ const ICON = {
   Email: ['mailto:heyisgloria@gmail.com', 'M3.500 5h17A1.500 1.500 0 0 1 22 6.500v.4l-10 6-10-6v-.4A1.500 1.500 0 0 1 3.500 5zM2 9v8.500A1.500 1.500 0 0 0 3.500 19h17a1.500 1.500 0 0 0 1.500-1.500V9l-10 6z'],
 };
 for (const [n, [href, d]] of Object.entries(ICON)) { const a = el('a', { href, ariaLabel: n, onclick: () => track('click', n) }, svg(d)); if (n !== 'Email') { a.target = '_blank'; a.rel = 'noopener'; } $('social').append(a); }
-if (B.video) {
-  $('video').hidden = false; $('vtitle').textContent = B.video.title; $('vthumb').src = B.video.thumb || `https://i.ytimg.com/vi/${B.video.id}/hqdefault.jpg`;
-  $('video').href = 'https://www.youtube.com/watch?v=' + B.video.id; $('video').onclick = e => { track('click', 'Latest video'); youtube(e, B.video.id); };
+function newest(v) {
+  $('video').hidden = false; $('vtitle').textContent = v.title; $('vthumb').src = v.thumb || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
+  $('video').href = 'https://www.youtube.com/watch?v=' + v.id; $('video').onclick = e => { track('click', 'Latest video'); youtube(e, v.id); };
 }
+if (B.video) newest(B.video);
+if (B.api && !window.API) api('video').then(v => { if (v.id && v.id !== B.video?.id) newest(v); }).catch(() => {});
 $('course').href = K.ads.url; $('course').onclick = () => track('click', 'Ad Academy');
 $('collab').onclick = () => {                                            // some apps block email links, so the address is copied too
   track('click', 'Collab with me'); const m = 'heyisgloria@gmail.com';
@@ -101,7 +118,7 @@ function open(w) {
     if (k.file) b = act('Open my freebie', { type: 'button', onclick: () => { track('click', k.title); reader(w, true); } });
     const inp = el('input', { type: 'email', id: 'subemail', placeholder: 'Your email', autocomplete: 'email', ariaLabel: 'Your email' }), msg = el('p', { textContent: k.file ? 'Want the next one too? Leave your email.' : 'This one is almost ready. Leave your email and I\'ll send it to you.' });
     const f = el('form', { noValidate: true, onsubmit: async e => { e.preventDefault(); const r = await api('subscribe', { email: inp.value, keyword: w, source: B.source }).catch(() => ({})); if (r.ok) { track('click', 'Joined email list'); f.remove(); msg.textContent = "You're in. Thank you!"; } else msg.textContent = r.error || 'That did not work. Please try again.'; } }, inp, el('button', { className: 'btn', textContent: 'Send' }));
-    more = el('div', { className: 'more' }, msg, f);
+    if (!B.cal) more = el('div', { className: 'more' }, msg, f);            // needs somewhere to keep the emails
   }
   out.replaceChildren(el('div', { className: 'res' }, el('h3', { textContent: k.title }), el('p', { textContent: k.text }), b, more));
   setTimeout(() => beans(out.querySelector('h3'), 18), 120);
@@ -132,7 +149,7 @@ const opts = (list, pick) => el('div', { className: 'opts' }, ...list.map((o, i)
 const warn = t => { let e = $('err'); if (!e) $('q').append(e = el('p', { id: 'err', className: 'err' })); e.setAttribute('role', 'alert'); e.textContent = t; shake(e); };
 const soon = () => [...head('Booking opens very soon', 'For now, send me an email and tell me about your business.'), el('a', { className: 'btn go', textContent: 'Email me', href: 'mailto:heyisgloria@gmail.com?subject=Working%20with%20Gloria', onclick: () => track('click', 'Email') })];
 const VIEW = [
-  () => !window.API && !B.api ? soon() : [...head("Let's talk about your content", 'Five quick questions, then you pick a time.'),
+  () => !window.API && !B.api && !B.cal ? soon() : [...head("Let's talk about your content", 'Five quick questions, then you pick a time.'),
     field('name', 'Your name', { autocomplete: 'name', maxLength: 100 }), field('email', 'Email', { type: 'email', autocomplete: 'email', maxLength: 200 }), field('phone', 'WhatsApp number', { type: 'tel', autocomplete: 'tel', placeholder: '+234', maxLength: 40 }),
     el('input', { className: 'hp', id: 'website', name: 'website', tabIndex: -1, autocomplete: 'off', ariaHidden: 'true' }), go(), el('p', { textContent: 'I only use this to talk to you about working together.' })],
   () => [...head('What is your business about?'),
@@ -149,7 +166,7 @@ const VIEW = [
 ];
 async function send(ready) {
   A.ready = ready; document.querySelectorAll('.opt').forEach(b => b.disabled = true);
-  const r = await api('lead', { ...A, id: lead, tz, source: B.source, website: '' }).catch(() => ({}));
+  const r = await api('lead', { ...A, id: lead, visitor, tz, source: B.source, website: '' }).catch(() => ({}));
   if (!r.ok) { document.querySelectorAll('.opt').forEach(b => { b.disabled = false; b.classList.remove('picked'); }); delete document.querySelector('.opts')?.dataset.done; return warn(r.error || 'That did not go through. Please check your internet and try again.'); }
   lead = r.id; if (ready) return to(5);
   track('step', 'Not ready'); $('bar').hidden = true;
@@ -180,12 +197,12 @@ async function times(msg) {
     box.replaceChildren(...Object.entries(g).filter(x => x[1].length).flatMap(([n, l]) => [el('h3', { textContent: n }), el('div', { className: 'times' }, ...l.map((t, i) => { const c = el('button', { type: 'button', style: '--i:' + i, ariaPressed: 'false', textContent: clock(t), onclick: () => { slot = t; for (const x of box.querySelectorAll('button')) x.ariaPressed = x === c; ok.disabled = false; ok.textContent = `Book ${fmt(t, { weekday: 'short' })} at ${clock(t)}`; } }); return c; }))]));
   }
   $('q').replaceChildren(...head('Pick a time', `A ${B.minutes}-minute call. Times are in your time zone (${tz.split('/').pop().replace(/_/g, ' ')}).`), row, box, ok);
-  if (msg) warn(msg); if (on) pick(on); else ok.replaceWith(el('p', { textContent: 'I am fully booked for now. I have your details and will message you.' }));
+  if (msg) warn(msg); if (on) pick(on); else ok.replaceWith(el('p', { textContent: B.cal ? 'I am fully booked for now. Please email me at heyisgloria@gmail.com.' : 'I am fully booked for now. I have your details and will message you.' }));
   async function book() {
     ok.disabled = true; ok.textContent = 'Booking…'; const s = slot, r = await api('book', { id: lead, slot: s }).catch(() => ({}));
     if (r.ok) { slot = s; meet = r.meet; return to(6); }
     if (r.error === 'taken') return times('Someone just took that time. Please pick another.');
-    ok.disabled = false; ok.textContent = 'Try again'; warn(r.error === 'expired' ? 'This page was open for too long. Please go back and answer the last question again.' : 'That did not go through. Please try again.');
+    ok.disabled = false; ok.textContent = 'Try again'; warn(r.error === 'email' ? 'That email address did not work. Please go back and check it.' : r.error === 'expired' ? 'This page was open for too long. Please go back and answer the last question again.' : 'That did not go through. Please try again.');
   }
 }
 function done() {
