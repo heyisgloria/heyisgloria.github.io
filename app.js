@@ -114,7 +114,7 @@ function open(w) {
   const act = (label, p) => el(p.href ? 'a' : 'button', { className: 'btn', textContent: label, ...p });
   let b = null, more = null;
   if (k.type === 'book') b = act('Tell me about your business', { type: 'button', onclick: () => { track('click', 'Work with me'); show('book', true); } });
-  if (k.type === 'link') b = act(k.button, { href: k.url, onclick: () => track('click', 'Ad Academy') });
+  if (k.type === 'link') b = act(k.button, { href: k.url, onclick: () => track('click', w === 'ads' ? 'Ad Academy' : k.title) });
   if (k.type === 'freebie') {
     if (k.file) b = act('Open my freebie', { type: 'button', onclick: () => { track('click', k.title); reader(w, true); } });
     const inp = el('input', { type: 'email', id: 'subemail', placeholder: 'Your email', autocomplete: 'email', ariaLabel: 'Your email' }), msg = el('p', { textContent: k.file ? 'Want the next one too? Leave your email.' : 'This one is almost ready. Leave your email and I\'ll send it to you.' });
