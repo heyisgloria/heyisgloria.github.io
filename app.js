@@ -139,13 +139,13 @@ $('kall').onclick = () => {
 const A = (() => { try { return JSON.parse(sessionStorage.getItem('a')) || {}; } catch { return {}; } })();
 const save = () => { try { sessionStorage.setItem('a', JSON.stringify(A)); } catch {} };
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Lagos';
-// Someone in India once tapped "Nigeria" by mistake and saw Naira. The phone's clock decides the order, and a mismatch is asked about once.
-const home = tz === 'Africa/Lagos' || /^(UTC|GMT|Etc\/)/.test(tz), city = tz.split('/').pop().replace(/_/g, ' ').replace('Calcutta', 'Kolkata');
-const live = o => { A.place = o; save(); to(3); };
-const where = o => { if (o !== 'Nigeria') return live('International'); if (home) return live(o);
-  $('q').replaceChildren(...head('Just checking', `Your phone is on ${city} time. Where do you live?`), opts(['Outside Nigeria', 'In Nigeria'], x => live(x === 'In Nigeria' ? 'Nigeria' : 'International'))); $('q').firstChild.focus(); };
+// The phone's clock decides the price: Lagos time sees Naira, everyone else sees dollars with about how much that is in their own money.
+const home = tz === 'Africa/Lagos'; A.place = home ? 'Nigeria' : 'International'; const cost = B.prices[A.place];
+const coin = home ? null : Object.keys(B.money).find(c => B.money[c].split(';').some(g => { const i = g.indexOf('/'); return g.slice(i + 1).split(',').some(z => g.slice(0, i + 1) + z === tz); }));
+let rate = 0; const rates = () => { if (!coin || rate) return; fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json').then(r => r.json()).then(j => { rate = +j.usd[coin.toLowerCase()] || 0; }).catch(() => {}); };
+const about = v => { if (!rate) return ''; const n = v.replace(/\D/g, '') * rate, u = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return ` (about ${new Intl.NumberFormat('en-US', { style: 'currency', currency: coin, maximumFractionDigits: 0 }).format(Math.round(n / u) * u)})`; };
 let step = 0, lead = null;
-const STEPS = ['Contact details', 'Business', 'Location', 'Need', 'Price', 'Pick a time', 'Booked'];
+const STEPS = ['Contact details', 'Business', 'Need', 'Price', 'Sure', 'Pick a time', 'Booked'];
 const head = (t, p) => [el('h2', { textContent: t, tabIndex: -1 }), p ? el('p', { textContent: p }) : null];
 const go = (t = 'Continue') => el('button', { className: 'btn go', textContent: t });
 const field = (id, label, p) => el('label', { htmlFor: id, textContent: label }, el('input', { id, name: id, value: A[id] || '', oninput: e => { A[id] = e.target.value; save(); }, ...p }));
@@ -154,19 +154,28 @@ const opts = (list, pick) => el('div', { className: 'opts' }, ...list.map((o, i)
 } }, o, svg(next))));
 const warn = t => { let e = $('err'); if (!e) $('q').append(e = el('p', { id: 'err', className: 'err' })); e.setAttribute('role', 'alert'); e.textContent = t; shake(e); };
 const soon = () => [...head('Booking opens very soon', 'For now, send me an email and tell me about your business.'), el('a', { className: 'btn go', textContent: 'Email me', href: 'mailto:heyisgloria@gmail.com?subject=Working%20with%20Gloria', onclick: () => track('click', 'Email') })];
+const line = (t, v, s) => el('p', { className: 'price' }, t ? el('small', { className: 'for', textContent: t }) : '', v, el('small', { textContent: (s || '') + about(v) }));
+const swap = (...v) => { $('q').replaceChildren(...v.flat().filter(Boolean)); $('q').className = ''; $('q').offsetWidth; $('q').className = 'fwd'; scrollTo(0, 0); $('q').querySelector('h2')?.focus({ preventScroll: true }); };
+// Too high for done-for-you: show the version they can carry out themselves.
+const offer = () => { track('step', 'Strategy offer'); swap(head("There's another way", 'You can still have my help for a lot less.'), el('div', { className: 'note' }, el('b', { textContent: 'Done-for-you' }), 'I plan, write, edit and post everything for you, every month.'),
+  el('div', { className: 'note' }, el('b', { textContent: 'Content strategy' }), 'I do the research and build your whole plan: who to talk to, what to post, your hooks, and how to turn views into customers. Then you make the content yourself, with my plan in your hands.'),
+  line('Content strategy starts at', cost.strategy), opts(['Yes, I want the strategy', 'No, thank you'], o => { if (o[0] === 'N') return send(false); A.note = `${A.note || ''}. Took the strategy instead of ${A.need === 'Done-for-you content' ? 'done-for-you' : 'both'}`.replace(/^\. /, ''); A.need = 'Content strategy'; save(); to(4); })); };
+const tell = () => swap(head('What is it?', "Tell me in your own words. I read every one."), el('textarea', { id: 'note', ariaLabel: 'What is it?', maxLength: 500, value: '', oninput: e => { A.note = e.target.value; save(); } }), el('button', { type: 'button', className: 'btn go', textContent: 'Send', onclick: () => {
+  if ((A.note || '').trim().length < 3) return warn('Please write a few words.'); keep(); track('step', 'Something else'); A.need === 'Content strategy' ? send(false) : offer(); } }));
 const VIEW = [
-  () => !window.API && !B.cal ? soon() : [...head("Let's talk about your content", 'Five quick questions, then you pick a time.'),
-    field('name', 'Your name', { autocomplete: 'name', maxLength: 100 }), field('email', 'Email', { type: 'email', autocomplete: 'email', maxLength: 200 }), field('phone', 'WhatsApp number', { type: 'tel', autocomplete: 'tel', placeholder: home ? '+234' : 'Start with your country code, like +44', maxLength: 40 }),
+  () => !window.API && !B.cal ? soon() : [...head("Let's talk about your content", 'A few quick questions, then you pick a time.'),
+    field('name', 'Your name', { autocomplete: 'name', maxLength: 100 }), field('email', 'Email', { type: 'email', autocomplete: 'email', maxLength: 200 }), field('phone', 'WhatsApp number', { type: 'tel', autocomplete: 'tel', placeholder: home ? '+234' : 'With your country code, like +44', maxLength: 40 }),
     el('input', { className: 'hp', id: 'website', name: 'website', tabIndex: -1, autocomplete: 'off', ariaHidden: 'true' }), go(), el('p', { textContent: 'I only use this to talk to you about working together.' })],
   () => [...head('What is your business about?'),
     el('textarea', { id: 'business', ariaLabel: 'What is your business about?', placeholder: 'What you sell, and who you sell it to', maxLength: 1000, value: A.business || '', oninput: e => { A.business = e.target.value; save(); } }),
     el('div', { className: 'note', textContent: "I work with service businesses, coaches, digital creators, and hair or body care brands. I don't take on clothes, shoes or bags." }), go()],
-  () => [...head('Where do you live?', home ? null : 'So I can show you the right price.'), opts(home ? ['Nigeria', 'Outside Nigeria'] : ['Outside Nigeria', 'Nigeria'], where)],
-  () => [...head('What do you need the most help with?'), opts(['Done-for-you content', 'Content strategy', "I'm not sure yet"], o => { A.need = o; to(4); })],
-  () => { const p = B.prices[A.place === 'Nigeria' ? 'Nigeria' : 'International'], line = (t, v, s) => el('p', { className: 'price' }, t ? el('small', { className: 'for', textContent: t }) : '', v, s ? el('small', { textContent: s }) : '');
-    const strat = A.need === 'Content strategy', both = !strat && A.need !== 'Done-for-you content';
-    return [...head(both ? 'My prices start at' : strat ? 'Content strategy starts at' : 'Done-for-you content starts at'), strat || both ? line(both && 'Content strategy', p.strategy) : null, strat ? null : line(both && 'Done-for-you content', p.done, ' a month'),
-      el('p', { textContent: 'Is this something you are ready to invest in?' }), opts(["Yes, I'm ready", 'Not right now'], o => send(o[0] === 'Y'))]; },
+  () => [...head('What do you need the most help with?'), opts(['Done-for-you content', 'Content strategy', "I'm not sure yet"], o => { A.need = o; A.note = ''; to(3); })],
+  () => { const strat = A.need === 'Content strategy', both = !strat && A.need !== 'Done-for-you content';
+    return [...head(both ? 'My prices start at' : strat ? 'Content strategy starts at' : 'Done-for-you content starts at'), strat || both ? line(both && 'Content strategy', cost.strategy) : null, strat ? null : line(both && 'Done-for-you content', cost.done, ' a month'),
+      el('p', { textContent: 'Are you ready to pay for this?' }), opts(["Yes, I'm ready", "It's too high for me", 'Not right now', 'Something else'], o => { if (o[0] === 'Y') return to(4); if (o === 'Something else') return tell(); A.note = o; save(); keep(); track('step', o); o[0] === 'I' && !strat ? offer() : send(false); }),
+      el('p', { className: 'tiny', textContent: "Please don't book a call if you can't pay this right now. That way we both save our time." })]; },
+  () => [...head('One last check', "I keep my calls for people who are serious, so I don't waste your time and you don't waste mine. If we're a good fit, are you willing to pay for this?"), line(A.need === 'Content strategy' ? 'Content strategy' : A.need === 'Done-for-you content' ? 'Done-for-you content' : 'Starts at', A.need === 'Done-for-you content' ? cost.done : cost.strategy, A.need === 'Done-for-you content' ? ' a month' : ''),
+    opts(["Yes, I'm serious", 'No, not yet'], o => { if (o[0] === 'N') { A.note ||= 'Said yes to the price, then no at the last check'; save(); } send(o[0] === 'Y'); })],
   () => times(),
   () => done(),
 ];
@@ -181,7 +190,7 @@ async function send(ready) {
   lead = r.id || lead; if (ready)                                         // if saving failed, booking still works: Cal.com carries the answers too
      return to(5);
   track('step', 'Not ready'); $('bar').hidden = true;
-  $('q').replaceChildren(...head("That's okay", 'You can still start for free, or learn to run your own ads until you are ready.'), el('button', { type: 'button', className: 'btn go', textContent: 'See my freebies', onclick: () => { show('home', true); $('kall').click(); } }), el('a', { className: 'btn go soft', textContent: 'See the Ad Academy', href: K.ads.url, onclick: () => track('click', 'Ad Academy') })); $('q').firstChild.focus();
+  $('q').replaceChildren(...head("That's okay", 'Thank you for being honest with me. You can still start for free, or learn to run your own ads until you are ready.'), el('button', { type: 'button', className: 'btn go', textContent: 'See my freebies', onclick: () => { show('home', true); $('kall').click(); } }), el('a', { className: 'btn go soft', textContent: 'See the Ad Academy', href: K.ads.url, onclick: () => track('click', 'Ad Academy') })); $('q').firstChild.focus();
 }
 const fmt = (t, o) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, ...o }).format(t);
 const clock = t => new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(t);
@@ -222,10 +231,10 @@ function done() {
   const link = meet, sent = (A.email || '').trim();
   setTimeout(() => beans(document.querySelector('.tick'), 34), 450);
   const out = [el('div', { className: 'tick' }, svg('M5 12.500l4.500 4.500L19 7.500')), ...head(`You're booked${first ? ', ' + first : ''}`, `We'll talk on Google Meet. The link ${meet ? 'was sent' : 'will be sent'} to ${sent}. Check spam if you don't see it.`), el('div', { className: 'sum' }, el('b', { textContent: day }), el('span', { textContent: `${clock(slot)}, ${B.minutes} minutes` }), meet ? el('a', { className: 'meet', href: meet, target: '_blank', rel: 'noopener', textContent: meet.replace('https://', '') }) : ''), meet ? el('button', { type: 'button', className: 'btn go', textContent: 'Copy call link', onclick: e => { const b = e.currentTarget; navigator.clipboard?.writeText(link).then(() => b.textContent = 'Copied', () => 0); } }) : '', el('button', { type: 'button', className: 'btn go soft', textContent: 'Back to my page', onclick: () => show('home', true) })];
-  for (const k in A) delete A[k]; save(); lead = null; return out;
+  for (const k in A) delete A[k]; A.place = home ? 'Nigeria' : 'International'; save(); lead = null; return out;
 }
 function to(n) {
-  const back = n < step; step = n; if (!back && n > 0 && n < 5) keep(); $('back').hidden = $('bar').hidden = false; $('bar').ariaValueNow = n; $('bar').firstChild.style.width = Math.max(6, n / 6 * 100) + '%';
+  const back = n < step; step = n; if (!back && n > 0 && n < 5) keep(); if (!n) rates(); $('back').hidden = $('bar').hidden = false; $('bar').ariaValueNow = n; $('bar').firstChild.style.width = Math.max(6, n / 6 * 100) + '%';
   const v = VIEW[n](); if (Array.isArray(v)) $('q').replaceChildren(...v.filter(Boolean));
   $('q').className = ''; $('q').offsetWidth; $('q').className = back ? 'bwd' : 'fwd'; scrollTo(0, 0); track('step', STEPS[n]); $('q').querySelector('h2')?.focus({ preventScroll: true });
 }

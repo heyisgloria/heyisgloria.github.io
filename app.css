@@ -158,3 +158,6 @@ header h1,header p,#social a,.word,.card,.pill{animation:rise .75s var(--spring)
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:385px){.main{gap:12px;padding:14px 12px}.main b{font-size:18px}.main small{font-size:14px}.ico{width:50px;height:50px;border-radius:16px}}
 .price .for{display:block;font-size:16px;letter-spacing:0;font-weight:600;margin-bottom:8px}
+
+.tiny{font-size:14px!important;line-height:1.5;margin-top:20px!important}
+.note b{display:block;margin-bottom:4px}
