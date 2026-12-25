@@ -139,6 +139,11 @@ $('kall').onclick = () => {
 const A = (() => { try { return JSON.parse(sessionStorage.getItem('a')) || {}; } catch { return {}; } })();
 const save = () => { try { sessionStorage.setItem('a', JSON.stringify(A)); } catch {} };
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Lagos';
+// Someone in India once tapped "Nigeria" by mistake and saw Naira. The phone's clock decides the order, and a mismatch is asked about once.
+const home = tz === 'Africa/Lagos' || /^(UTC|GMT|Etc\/)/.test(tz), city = tz.split('/').pop().replace(/_/g, ' ').replace('Calcutta', 'Kolkata');
+const live = o => { A.place = o; save(); to(3); };
+const where = o => { if (o !== 'Nigeria') return live('International'); if (home) return live(o);
+  $('q').replaceChildren(...head('Just checking', `Your phone is on ${city} time. Where do you live?`), opts(['Outside Nigeria', 'In Nigeria'], x => live(x === 'In Nigeria' ? 'Nigeria' : 'International'))); $('q').firstChild.focus(); };
 let step = 0, lead = null;
 const STEPS = ['Contact details', 'Business', 'Location', 'Need', 'Price', 'Pick a time', 'Booked'];
 const head = (t, p) => [el('h2', { textContent: t, tabIndex: -1 }), p ? el('p', { textContent: p }) : null];
@@ -151,12 +156,12 @@ const warn = t => { let e = $('err'); if (!e) $('q').append(e = el('p', { id: 'e
 const soon = () => [...head('Booking opens very soon', 'For now, send me an email and tell me about your business.'), el('a', { className: 'btn go', textContent: 'Email me', href: 'mailto:heyisgloria@gmail.com?subject=Working%20with%20Gloria', onclick: () => track('click', 'Email') })];
 const VIEW = [
   () => !window.API && !B.cal ? soon() : [...head("Let's talk about your content", 'Five quick questions, then you pick a time.'),
-    field('name', 'Your name', { autocomplete: 'name', maxLength: 100 }), field('email', 'Email', { type: 'email', autocomplete: 'email', maxLength: 200 }), field('phone', 'WhatsApp number', { type: 'tel', autocomplete: 'tel', placeholder: '+234', maxLength: 40 }),
+    field('name', 'Your name', { autocomplete: 'name', maxLength: 100 }), field('email', 'Email', { type: 'email', autocomplete: 'email', maxLength: 200 }), field('phone', 'WhatsApp number', { type: 'tel', autocomplete: 'tel', placeholder: home ? '+234' : 'Start with your country code, like +44', maxLength: 40 }),
     el('input', { className: 'hp', id: 'website', name: 'website', tabIndex: -1, autocomplete: 'off', ariaHidden: 'true' }), go(), el('p', { textContent: 'I only use this to talk to you about working together.' })],
   () => [...head('What is your business about?'),
     el('textarea', { id: 'business', ariaLabel: 'What is your business about?', placeholder: 'What you sell, and who you sell it to', maxLength: 1000, value: A.business || '', oninput: e => { A.business = e.target.value; save(); } }),
     el('div', { className: 'note', textContent: "I work with service businesses, coaches, digital creators, and hair or body care brands. I don't take on clothes, shoes or bags." }), go()],
-  () => [...head('Where are you based?'), opts(['Nigeria', 'Outside Nigeria'], o => { A.place = o === 'Nigeria' ? o : 'International'; to(3); })],
+  () => [...head('Where do you live?', home ? null : 'So I can show you the right price.'), opts(home ? ['Nigeria', 'Outside Nigeria'] : ['Outside Nigeria', 'Nigeria'], where)],
   () => [...head('What do you need the most help with?'), opts(['Done-for-you content', 'Content strategy', "I'm not sure yet"], o => { A.need = o; to(4); })],
   () => { const p = B.prices[A.place === 'Nigeria' ? 'Nigeria' : 'International'], line = (t, v, s) => el('p', { className: 'price' }, t ? el('small', { className: 'for', textContent: t }) : '', v, s ? el('small', { textContent: s }) : '');
     const strat = A.need === 'Content strategy', both = !strat && A.need !== 'Done-for-you content';
@@ -230,6 +235,7 @@ $('q').onsubmit = e => {
     if (!(A.name || '').trim()) return warn('Please add your name.'), $('name').focus();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((A.email || '').trim())) return warn('Please check your email address.'), $('email').focus();
     if ((A.phone || '').replace(/\D/g, '').length < 7) return warn('Please check your WhatsApp number.'), $('phone').focus();
+    if (!home && !/^\s*(\+|00)/.test(A.phone)) return warn('Please start your number with your country code, like +44.'), $('phone').focus();
     if ($('website').value) return; to(1);
   } else if (step === 1) { if ((A.business || '').trim().length < 3) return warn('Please tell me a little about your business.'), $('business').focus(); to(2); }
 };
