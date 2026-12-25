@@ -36,8 +36,9 @@ header p{margin:8px auto 0;max-width:19em;color:var(--mocha);text-wrap:balance}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 28px;border-radius:99px;background:var(--espresso);color:var(--white);font-weight:600}
 .word .btn{margin-top:20px}
 .more{margin-top:28px;padding-top:24px;border-top:1px solid #2a1a1118}
-.more form{display:flex;gap:8px;margin-top:14px}
-.more input{flex:1;height:50px;border-radius:99px;border:0;background:#fffc;padding:0 20px;color:var(--espresso);outline-offset:2px}
+.more form{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#subname{flex:1 0 100%}
+.more input{flex:1;min-width:0;height:50px;border-radius:99px;border:0;background:#fffc;padding:0 20px;color:var(--espresso);outline-offset:2px}
 .more input::placeholder{color:#8d7a6c}
 .word .more .btn{margin:0;padding:0 20px}
 .list{list-style:none;margin:20px 0 6px;padding:0}
