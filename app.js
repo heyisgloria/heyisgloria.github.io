@@ -35,7 +35,7 @@ const session = uid(), t0 = Date.now();
 let queue = [], qT;
 const flush = () => { clearTimeout(qT); qT = 0; if (!queue.length || !B.api) return; const list = queue; queue = []; send_('e', { visitor, session, source: B.source, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, list }, { keepalive: true }).catch(() => {}); };
 const track = (type, target, value) => {                                   // saved up and sent together, so the page stays quick
-  if (window.API) return; queue.push({ type, target, value, ts: Date.now() }); qT ||= setTimeout(flush, type === 'view' ? 1500 : 6000);
+  if (window.API || (navigator.webdriver && !window.COUNT)) return; queue.push({ type, target, value, ts: Date.now() }); qT ||= setTimeout(flush, type === 'view' ? 1500 : 6000);
 };
 let deep = 0;
 const depth = () => { if ($('home').hidden) return; const h = document.documentElement, d = Math.min(100, Math.floor((scrollY + innerHeight + 4) / h.scrollHeight * 4) * 25); while (deep < d) track('scroll', '', deep += 25); };
@@ -165,8 +165,12 @@ const VIEW = [
   () => times(),
   () => done(),
 ];
+// Saved as soon as they tap Continue, so nobody who leaves halfway is lost.
+let saving = Promise.resolve();
+const keep = () => { if (window.API || !B.api) return; const b = { ...A, unfinished: true, visitor, tz, source: B.source, website: '' }; saving = saving.then(() => ask('lead', { ...b, id: lead })).then(r => { lead = r.id || lead; }).catch(() => {}); };
 async function send(ready) {
   A.ready = ready; document.querySelectorAll('.opt').forEach(b => b.disabled = true);
+  await Promise.race([saving, new Promise(r => setTimeout(r, 4000))]);
   const r = await api('lead', { ...A, id: lead, visitor, tz, source: B.source, website: '' }).catch(() => ({}));
   if (!r.ok && /missing|Too many/.test(r.error)) { document.querySelectorAll('.opt').forEach(b => { b.disabled = false; b.classList.remove('picked'); }); delete document.querySelector('.opts')?.dataset.done; return warn(r.error || 'That did not go through. Please check your internet and try again.'); }
   lead = r.id || lead; if (ready)                                         // if saving failed, booking still works: Cal.com carries the answers too
@@ -213,10 +217,10 @@ function done() {
   const link = meet, sent = (A.email || '').trim();
   setTimeout(() => beans(document.querySelector('.tick'), 34), 450);
   const out = [el('div', { className: 'tick' }, svg('M5 12.500l4.500 4.500L19 7.500')), ...head(`You're booked${first ? ', ' + first : ''}`, `We'll talk on Google Meet. The link ${meet ? 'was sent' : 'will be sent'} to ${sent}. Check spam if you don't see it.`), el('div', { className: 'sum' }, el('b', { textContent: day }), el('span', { textContent: `${clock(slot)}, ${B.minutes} minutes` }), meet ? el('a', { className: 'meet', href: meet, target: '_blank', rel: 'noopener', textContent: meet.replace('https://', '') }) : ''), meet ? el('button', { type: 'button', className: 'btn go', textContent: 'Copy call link', onclick: e => { const b = e.currentTarget; navigator.clipboard?.writeText(link).then(() => b.textContent = 'Copied', () => 0); } }) : '', el('button', { type: 'button', className: 'btn go soft', textContent: 'Back to my page', onclick: () => show('home', true) })];
-  for (const k in A) delete A[k]; save(); return out;
+  for (const k in A) delete A[k]; save(); lead = null; return out;
 }
 function to(n) {
-  const back = n < step; step = n; $('back').hidden = $('bar').hidden = false; $('bar').ariaValueNow = n; $('bar').firstChild.style.width = Math.max(6, n / 6 * 100) + '%';
+  const back = n < step; step = n; if (!back && n > 0 && n < 5) keep(); $('back').hidden = $('bar').hidden = false; $('bar').ariaValueNow = n; $('bar').firstChild.style.width = Math.max(6, n / 6 * 100) + '%';
   const v = VIEW[n](); if (Array.isArray(v)) $('q').replaceChildren(...v.filter(Boolean));
   $('q').className = ''; $('q').offsetWidth; $('q').className = back ? 'bwd' : 'fwd'; scrollTo(0, 0); track('step', STEPS[n]); $('q').querySelector('h2')?.focus({ preventScroll: true });
 }
