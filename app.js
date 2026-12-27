@@ -255,7 +255,7 @@ function reader(w, push) {
   const k = K[w], src = (window.PAGES?.[w]) || Array.from({ length: k.pages }, (_, i) => `/files/${w}-${i + 1}.webp`);
   $('rtitle').textContent = k.title; $('rsave').href = k.file; $('rsave').download = ''; $('rsave').onclick = e => { track('click', 'Saved PDF: ' + k.title); if (window.API) { e.preventDefault(); $('rsave').textContent = 'Works when live'; } };
   $('pages').className = ''; $('zoom').textContent = 'Tap a page to make it bigger';
-  $('pages').replaceChildren(...src.map((s, i) => el('div', { className: 'pg' }, el('img', { src: s, alt: `${k.title}, page ${i + 1} of ${k.pages}`, loading: i ? 'lazy' : 'eager' }), ...k.links.filter(l => l[0] === i + 1).map(l => el('a', { href: K.ads.url, ariaLabel: 'Six Figure Ad Academy', target: '_blank', rel: 'noopener', style: `left:${l[1]}%;top:${l[2]}%;width:${l[3]}%;height:${l[4]}%`, onclick: () => track('click', 'Ad Academy from guide') })))));
+  $('pages').replaceChildren(...src.map((s, i) => el('div', { className: 'pg' }, el('img', { src: s, alt: `${k.title}, page ${i + 1} of ${k.pages}`, loading: i ? 'lazy' : 'eager' }), ...k.links.filter(l => l[0] === i + 1).map(l => el('a', { href: l[5] || K.ads.url, ariaLabel: l[5] ? 'Open ' + new URL(l[5]).hostname.replace('www.', '') : 'Six Figure Ad Academy', target: '_blank', rel: 'noopener', style: `left:${l[1]}%;top:${l[2]}%;width:${l[3]}%;height:${l[4]}%`, onclick: () => track('click', l[5] ? 'Guide link: ' + new URL(l[5]).hostname.replace('www.', '') : 'Ad Academy from guide') })))));
   show('read'); if (push && !window.API) history.pushState({}, '', '/read/' + w + '/');
 }
 $('rback').onclick = $('rhome').onclick = () => show('home', true);
