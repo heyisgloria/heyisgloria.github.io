@@ -42,8 +42,8 @@ const chips = (list, k, max) => el('div', { className: 'chips' }, ...list.map(v 
   b.onclick = () => { if (max) { A[k] = A[k].includes(v) ? A[k].filter(x => x !== v) : A[k].length < max ? [...A[k], v] : A[k]; } else { A[k] = v; } save(); b.parentNode.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', max ? A[k].includes(x.textContent) : A[k] === x.textContent)); }; return b; }));
 
 const STEPS = [
-  { t: 'Who are you?', s: 'Your name, and who you help.', body: () => [el('label', { textContent: 'Your name or page name' }), input('name', 'e.g. Ada Bakes'),
-      el('label', { textContent: 'I help…' }), input('who', 'e.g. busy mums'), el('label', { textContent: '…with…' }), input('what', 'e.g. healthy dinners in 20 minutes')], ok: () => A.name && A.who && A.what },
+  { t: 'Who are you?', s: 'Your name, and who you help.', body: () => [el('label', { textContent: 'Your name or page name' }), input('name', 'e.g. Sophie's Kitchen'),
+      el('label', { textContent: 'I help…' }), input('who', 'e.g. busy parents'), el('label', { textContent: '…with…' }), input('what', 'e.g. healthy dinners in 20 minutes')], ok: () => A.name && A.who && A.what },
   { t: 'Name your idea', s: 'Simon Sinek called his idea "Start With Why". A named idea is easy to remember and easy to pass on.', body: () => [el('label', { textContent: "What's one thing you always tell people?" }), input('tell', 'e.g. walk for ten minutes after every meal', { area: 1, max: 160 }),
       el('label', { textContent: 'Give it a short name you will use in every video' }), input('idea', 'e.g. The Ten-Minute Walk'), el('p', { className: 'hint', textContent: 'Short, easy to say, a little catchy. "The Sunday Money Check", "The Two-Pan Dinner".' })], ok: () => A.idea },
   { t: 'What do you love?', s: 'Pick two or three parts of your life you are happy to show. This is what makes people feel they know you.', body: () => [chips(LIFE, 'life', 3), el('label', { textContent: 'Something else? (optional)' }), input('lifeOwn', 'e.g. my garden')], ok: () => A.life.length + (A.lifeOwn ? 1 : 0) >= 2 },
