@@ -87,7 +87,7 @@ function kit() {
   const th = el('div', { className: 'chips' }, ...Object.keys(THEMES).map(k => el('button', { type: 'button', className: 'chip', textContent: k, ariaPressed: (K.theme || 'Espresso') === k, onclick: e => { K.theme = k; save(); th.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === e.target)); draw(); } })));
   setTimeout(draw);
   return [el('h2', { textContent: 'Your one-page media kit' }), el('p', { className: 'sub', textContent: 'Fill in what you have. Your results come from the Track tab. Tap "Update the picture" to see changes.' }),
-    f('name', 'e.g. Sophie's Kitchen', { l: 'Your name or page name' }), f('handle', '@yourhandle', { l: 'Your handle' }), f('niche', 'e.g. 20-minute dinners for busy parents', { l: 'What your videos are about' }),
+    f('name', 'e.g. Sophie Cooks', { l: 'Your name or page name' }), f('handle', '@yourhandle', { l: 'Your handle' }), f('niche', 'e.g. 20-minute dinners for busy parents', { l: 'What your videos are about' }),
     f('who', 'e.g. women 25 to 40 in the UK and US', { l: 'Who watches you' }),
     el('div', { className: 'grid2' }, f('tt', '0', { l: 'TikTok followers', num: 1 }), f('ig', '0', { l: 'Instagram followers', num: 1 }), f('yt', '0', { l: 'YouTube subscribers', num: 1 }), f('avg', '0', { l: 'Average views', num: 1 })),
     f('results', 'e.g. My sunscreen video got 140 comments asking for the link', { l: 'Your proudest result (optional)', area: 1, max: 160 }),
