@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personal World Builder · Gloria Richard</title>
+<meta name="description" content="Answer a few short questions and get your personal world card and a 30-day posting plan.">
+<meta property="og:title" content="Personal World Builder">
+<meta property="og:description" content="Stop building a personal brand. Build a personal world. Free, from Gloria Richard.">
+<meta property="og:image" content="https://heyisgloria.github.io/i/me.jpg">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/i/me.jpg">
+<link rel="stylesheet" href="/tools/tools.css">
+</head>
+<body>
+<main>
+  <div class="top"><img src="/i/me.jpg" alt=""><div><a href="/">Gloria Richard</a><small>Free tool</small></div></div>
+  <div id="app"></div>
+  <div class="offers">
+    <h3>Want help with this?</h3>
+    <p class="sub">I plan, script, edit and post content for businesses. Or learn to run your own ads from your phone.</p>
+    <a class="btn" href="/book/?s=world">Work with me</a>
+    <a class="btn soft" href="https://selar.com/sixfigureadacademy">Six Figure Ad Academy</a>
+  </div>
+</main>
+<script>
+(() => {
+const $app = document.getElementById('app');
+const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c.filter(x => x != null && x !== false)); return e; };
+const KEY = 'gr-world-v1';
+let A = {}; try { A = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(A)); } catch {} };
+A.life = A.life || []; A.colours = A.colours || ['#3B2A21', '#CBB59C', '#EFE7DC']; A.never = A.never || ['', '', ''];
+
+const LIFE = ['Skincare', 'Church', 'Gym', 'Cooking', 'Books', 'My 9-to-5', 'Family', 'Travel', 'Fashion', 'Coffee', 'Home', 'Study', 'Money', 'Hair', 'Running'];
+const SIGS = ['The same mug', 'The same spot by the window', 'The same first line', 'The same outfit', 'The same sign-off'];
+const PALETTES = { 'Coffee shop': ['#3B2A21', '#CBB59C', '#EFE7DC'], 'Soft pink': ['#C9737F', '#F3D5D8', '#FFF6F4'], 'Clean and calm': ['#2F3E46', '#A3B1A1', '#F1F1EC'], 'Earthy': ['#6B4F2A', '#B5883E', '#F2E8D5'], 'Bold': ['#1B1B3A', '#E4572E', '#F4F1EA'], 'Ocean': ['#14396A', '#6FA3C7', '#EAF3F8'] };
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+const input = (k, ph, o = {}) => el(o.area ? 'textarea' : 'input', { value: A[k] || '', placeholder: ph, maxLength: o.max || 80, oninput: e => { A[k] = e.target.value; save(); } });
+const chips = (list, k, max) => el('div', { className: 'chips' }, ...list.map(v => { const b = el('button', { type: 'button', className: 'chip', textContent: v }); const sync = () => b.setAttribute('aria-pressed', max ? A[k].includes(v) : A[k] === v); sync();
+  b.onclick = () => { if (max) { A[k] = A[k].includes(v) ? A[k].filter(x => x !== v) : A[k].length < max ? [...A[k], v] : A[k]; } else { A[k] = v; } save(); b.parentNode.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', max ? A[k].includes(x.textContent) : A[k] === x.textContent)); }; return b; }));
+
+const STEPS = [
+  { t: 'Who are you?', s: 'Your name, and who you help.', body: () => [el('label', { textContent: 'Your name or page name' }), input('name', 'e.g. Ada Bakes'),
+      el('label', { textContent: 'I help…' }), input('who', 'e.g. busy mums'), el('label', { textContent: '…with…' }), input('what', 'e.g. healthy dinners in 20 minutes')], ok: () => A.name && A.who && A.what },
+  { t: 'Name your idea', s: 'Simon Sinek called his idea "Start With Why". A named idea is easy to remember and easy to pass on.', body: () => [el('label', { textContent: "What's one thing you always tell people?" }), input('tell', 'e.g. walk for ten minutes after every meal', { area: 1, max: 160 }),
+      el('label', { textContent: 'Give it a short name you will use in every video' }), input('idea', 'e.g. The Ten-Minute Walk'), el('p', { className: 'hint', textContent: 'Short, easy to say, a little catchy. "The Sunday Money Check", "The Two-Pan Dinner".' })], ok: () => A.idea },
+  { t: 'What do you love?', s: 'Pick two or three parts of your life you are happy to show. This is what makes people feel they know you.', body: () => [chips(LIFE, 'life', 3), el('label', { textContent: 'Something else? (optional)' }), input('lifeOwn', 'e.g. my garden')], ok: () => A.life.length + (A.lifeOwn ? 1 : 0) >= 2 },
+  { t: 'Your signature', s: 'Steve Jobs wore the same black turtleneck for years. Pick one thing people will spot in every video.', body: () => [chips(SIGS, 'sigType'), el('label', { textContent: 'Describe it' }), input('sig', 'e.g. my pink mug, or "Hey bestie, grab your coffee"')], ok: () => A.sigType || A.sig },
+  { t: 'Your three colours', s: 'Pick colours from your real life: your room, your clothes, your mug. Then use them on every cover and text box.', body: () => {
+      const sw = A.colours.map((c, i) => el('input', { type: 'color', value: c, ariaLabel: 'Colour ' + (i + 1), oninput: e => { A.colours[i] = e.target.value; save(); } }));
+      return [el('div', { className: 'sw' }, ...sw), el('label', { textContent: 'Or start from one of these' }), el('div', { className: 'chips' }, ...Object.entries(PALETTES).map(([n, p]) => el('button', { type: 'button', className: 'chip', textContent: n, onclick: () => { A.colours = [...p]; save(); sw.forEach((s, i) => s.value = p[i]); } })))]; }, ok: () => true },
+  { t: 'Your series', s: 'Hot Ones has used the same format since 2015. One repeatable series makes people recognise you in a second.', body: () => [el('label', { textContent: 'Name your series' }), input('series', 'e.g. Five-Minute Desk Workouts'),
+      el('label', { textContent: 'Which day will it go up?' }), (() => { const s = el('select', { onchange: e => { A.day = e.target.value; save(); } }, ...DAYS.map(d => el('option', { value: d, textContent: 'Every ' + d, selected: A.day === d }))); if (!A.day) { A.day = 'Monday'; save(); } return s; })()], ok: () => A.series },
+  { t: 'Not for content', s: 'Even Jesus withdrew to quiet places. Write three moments you will never film.', body: () => A.never.map((v, i) => el('input', { value: v, placeholder: ['e.g. Sunday lunch with family', 'e.g. my prayer time', 'e.g. the first hour of my morning'][i], maxLength: 60, style: 'margin-top:10px', oninput: e => { A.never[i] = e.target.value; save(); } })), ok: () => true },
+];
+
+let step = A.done ? STEPS.length : (A.step || 0);
+function render() {
+  A.step = step; save(); window.scrollTo(0, 0);
+  if (step >= STEPS.length) return result();
+  if (step < 0) step = 0;
+  const S = STEPS[step], err = el('p', { className: 'hint' });
+  $app.replaceChildren(
+    step === 0 ? el('div', {}, el('h1', { textContent: 'Personal World Builder' }), el('p', { className: 'sub', textContent: "Don't just build a personal brand. Build a world people want to be part of. Seven quick questions, then you get your world card and a 30-day posting plan." })) : null,
+    el('div', { className: 'bar' }, el('i', { style: `width:${(step + 1) / STEPS.length * 100}%` })),
+    el('p', { className: 'hint', textContent: `Question ${step + 1} of ${STEPS.length}` }),
+    el('h2', { textContent: S.t, style: 'margin-top:6px' }), el('p', { className: 'sub', textContent: S.s }),
+    el('div', { className: 'q' }, ...S.body()), err,
+    el('div', { className: 'row' }, step ? el('button', { type: 'button', className: 'btn soft', textContent: 'Back', onclick: () => { step--; render(); } }) : null,
+      el('button', { type: 'button', className: 'btn', textContent: step === STEPS.length - 1 ? 'Build my world' : 'Next', onclick: () => { if (!S.ok()) { err.textContent = 'Fill this in first, then tap Next.'; return; } step++; if (step >= STEPS.length) { A.done = true; save(); } render(); } })));
+}
+
+const lifeList = () => [...A.life, ...(A.lifeOwn ? [A.lifeOwn] : [])];
+const sigText = () => A.sig || A.sigType || '';
+function plan() {
+  const L = lifeList(), who = A.who, what = A.what, idea = A.idea;
+  const T = [
+    `Teach "${idea}": make your point, tell a short story from your life that proves it, then the lesson.`,
+    `Show ${L[0]} and connect it to how you help ${who}.`,
+    `Answer one question from your comments about ${what}.`,
+    `Behind the scenes: show how you actually do ${what}.`,
+    `One tip that saves ${who} time or money. End with "Send this to your friend who…"`,
+    `A day in your life that includes ${L[1] || L[0]}.`,
+    `Tell the story of why you started helping ${who}.`,
+    `One mistake ${who} make with ${what}, and what to do instead.`,
+    `Ask a quick question ("What's your win of the week?") and reply to every answer.`,
+    `Teach "${idea}" again with a new example. Repeating it is how it sticks.`,
+    `Show ${L[2] || L[0]}, and tell people why you love it.`,
+    `A before and after from someone who used "${idea}".`,
+  ];
+  const out = [], d0 = new Date(); let n = 0, ep = 1;
+  for (let i = 1; i <= 30; i++) { const d = new Date(d0.getTime() + i * 864e5), day = DAYS[(d.getDay() + 6) % 7];
+    out.push([`Day ${i} · ${day}`, day === A.day ? `${A.series}, episode ${ep++}. Same format, same opener, every week.` : T[n++ % T.length]]); }
+  return out;
+}
+
+function wrap(c, text, x, y, w, lh) { const words = String(text).split(' '); let line = ''; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (c.measureText(t).width > w && line) { c.fillText(line, x, y); y += lh; line = wd; } else line = t; } if (line) c.fillText(line, x, y); return y + lh; }
+const lum = h => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
+function card() {
+  const cv = el('canvas', { width: 1080, height: 1350 }), c = cv.getContext('2d'), [c1, c2, c3] = A.colours, ink = '#2A1A11', F = 'Inter Tight, system-ui, sans-serif';
+  c.fillStyle = c3; c.fillRect(0, 0, 1080, 1350);
+  c.fillStyle = c1; c.beginPath(); c.roundRect(48, 48, 984, 300, 44); c.fill();
+  const hi = lum(c1) < .6 ? '#fff' : ink; c.fillStyle = hi; c.font = `600 30px ${F}`; c.fillText('MY PERSONAL WORLD', 96, 120);
+  c.font = `800 72px ${F}`; let y = wrap(c, A.name, 96, 205, 880, 78); c.font = `500 34px ${F}`; wrap(c, `I help ${A.who} with ${A.what}.`, 96, Math.min(y + 4, 310), 880, 40);
+  y = 420; const block = (label, val) => { c.fillStyle = ink; c.globalAlpha = .6; c.font = `600 26px ${F}`; c.fillText(label.toUpperCase(), 96, y); c.globalAlpha = 1; c.font = `800 40px ${F}`; y = wrap(c, val, 96, y + 50, 890, 46) + 26; };
+  block('My named idea', A.idea); block('My signature', sigText()); block('My series', `${A.series}, every ${A.day}`); block('My world includes', lifeList().join(' · '));
+  c.fillStyle = ink; c.globalAlpha = .6; c.font = `600 26px ${F}`; c.fillText('MY COLOURS', 96, y); c.globalAlpha = 1;
+  A.colours.forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(136 + i * 100, y + 52, 38, 0, 7); c.fill(); c.strokeStyle = '#2A1A1133'; c.lineWidth = 3; c.stroke(); }); y += 140;
+  const nv = A.never.filter(Boolean); if (nv.length && y < 1180) block('Not for content', nv.join(' · '));
+  c.fillStyle = c2; c.beginPath(); c.roundRect(48, 1250, 984, 60, 30); c.fill(); c.fillStyle = lum(c2) < .6 ? '#fff' : ink; c.font = `600 24px ${F}`; c.textAlign = 'center'; c.fillText('Made with the Personal World Builder · heyisgloria.github.io/world', 540, 1289); c.textAlign = 'left';
+  return cv;
+}
+
+function result() {
+  const p = plan(), cv = card(), copyBtn = el('button', { type: 'button', className: 'btn soft copy', textContent: 'Copy my 30-day plan' });
+  copyBtn.onclick = () => { const txt = `My 30-day plan (${A.name})\nEvery video: ${sigText()}\n\n` + p.map(([d, t]) => `${d}: ${t}`).join('\n'); navigator.clipboard?.writeText(txt).then(() => copyBtn.textContent = 'Copied', () => 0); };
+  const dl = el('button', { type: 'button', className: 'btn', textContent: 'Save my world card' });
+  dl.onclick = () => cv.toBlob(b => { const f = new File([b], 'my-world-card.png', { type: 'image/png' }); if (navigator.canShare?.({ files: [f] })) navigator.share({ files: [f] }).catch(() => {}); else { const a = el('a', { href: URL.createObjectURL(b), download: 'my-world-card.png' }); document.body.append(a); a.click(); a.remove(); } });
+  $app.replaceChildren(el('h1', { textContent: `${A.name}, here's your world` }), el('p', { className: 'sub', textContent: 'Save your card and keep it where you plan your content. Tap and hold the card to save it if the button does not work.' }),
+    cv, el('div', { className: 'row' }, dl),
+    el('div', { className: 'card' }, el('h3', { textContent: 'In every single video' }), el('p', { textContent: `${sigText()}. Use your three colours on covers and text, and say "${A.idea}" out loud whenever you teach it.` })),
+    el('h2', { textContent: 'Your 30-day plan', style: 'margin-top:34px' }), el('p', { className: 'sub', textContent: `Your series goes up every ${A.day}. Every other day has a prompt built from your answers.` }),
+    el('ol', { className: 'plan' }, ...p.map(([d, t]) => el('li', {}, el('b', { textContent: d }), t))), copyBtn,
+    el('div', { className: 'row' }, el('button', { type: 'button', className: 'btn soft', textContent: 'Edit my answers', onclick: () => { A.done = false; step = 0; render(); } })));
+}
+document.fonts?.load('800 40px "Inter Tight"').finally(render);
+})();
+</script>
+</body>
+</html>

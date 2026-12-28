@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Content to Cash Kit · Gloria Richard</title>
+<meta name="description" content="Make your media kit, copy ready pitch messages and track the numbers brands care about. Free, from your phone.">
+<meta property="og:title" content="Content to Cash Kit">
+<meta property="og:description" content="Media kit maker, pitch messages and a sales tracker. Free, from Gloria Richard.">
+<meta property="og:image" content="https://heyisgloria.github.io/i/me.jpg">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/i/me.jpg">
+<link rel="stylesheet" href="/tools/tools.css">
+</head>
+<body>
+<main>
+  <div class="top"><img src="/i/me.jpg" alt=""><div><a href="/">Gloria Richard</a><small>Free tool</small></div></div>
+  <h1>Content to Cash Kit</h1>
+  <p class="sub">In 2027, brands pay for results, not follower counts. Track your numbers, turn them into a one-page media kit, and send the pitch. Everything saves on this phone.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="track">1. Track</button><button role="tab" data-t="kit">2. Media kit</button><button role="tab" data-t="msg">3. Messages</button>
+  </div>
+  <div id="app"></div>
+  <div class="offers">
+    <h3>Want more people to see your videos?</h3>
+    <p class="sub">Learn to run TikTok and Meta ads from your phone, or let me handle your content for you.</p>
+    <a class="btn" href="https://selar.com/sixfigureadacademy">Six Figure Ad Academy</a>
+    <a class="btn soft" href="/book/?s=cash">Work with me</a>
+  </div>
+</main>
+<script>
+(() => {
+const $app = document.getElementById('app');
+const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c.filter(x => x != null && x !== false)); return e; };
+const KEY = 'gr-cash-v1';
+let A = {}; try { A = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+A.k = A.k || {}; A.weeks = A.weeks || []; A.tab = A.tab || 'track';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(A)); } catch {} };
+const K = A.k, n = v => +String(v || '').replace(/[^\d.]/g, '') || 0, fmt = v => v >= 1e6 ? (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'K' : v >= 1e3 ? (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(Math.round(v));
+const f = (k, ph, o = {}) => el('div', {}, el('label', { className: 'lab', textContent: o.l || '' }), el(o.area ? 'textarea' : 'input', { value: K[k] || '', placeholder: ph, maxLength: o.max || 90, inputMode: o.num ? 'numeric' : 'text', oninput: e => { K[k] = e.target.value; save(); } }));
+
+// ---------- totals from the tracker
+const COLS = [['views', 'Views'], ['sends', 'Sends'], ['comments', 'Comments'], ['clicks', 'Link clicks'], ['sales', 'Sales'], ['money', 'Earned']];
+function totals() { const t = { weeks: A.weeks.length }; COLS.forEach(([k]) => t[k] = A.weeks.reduce((s, w) => s + n(w[k]), 0)); t.spk = t.views ? t.sends / t.views * 1000 : 0; t.conv = t.clicks ? t.sales / t.clicks * 100 : 0; return t; }
+
+function track() {
+  const t = totals(), form = {}, d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const inputs = COLS.map(([k, l]) => el('div', {}, el('label', { className: 'lab', textContent: l + (k === 'money' ? ' (your money)' : '') }), form[k] = el('input', { inputMode: 'decimal', placeholder: '0' })));
+  const wk = el('input', { type: 'date', value: d.toISOString().slice(0, 10) });
+  return [
+    el('h2', { textContent: 'Your weekly numbers' }),
+    el('p', { className: 'sub', textContent: 'Every Sunday, add up this week from your app insights. Sends are shares to friends, the number Instagram says matters most. Brands want to see clicks and sales.' }),
+    el('div', { className: 'card' }, el('div', { className: 'grid2' },
+      ...[[fmt(t.views), 'views'], [t.spk.toFixed(1), 'sends per 1,000 views'], [fmt(t.clicks), 'link clicks'], [fmt(t.sales), 'sales'], [t.conv.toFixed(1) + '%', 'of clicks bought'], [fmt(t.money), 'earned']].map(([b, s]) => el('div', { className: 'stat' }, el('b', { textContent: b }), el('span', { textContent: s })))),
+      el('p', { className: 'note', textContent: `${t.weeks} week${t.weeks === 1 ? '' : 's'} tracked. These numbers fill in your media kit and messages by themselves.` })),
+    el('h3', { textContent: 'Add a week', style: 'margin-top:28px' }), el('label', { className: 'lab', textContent: 'Week starting' }), wk, el('div', { className: 'grid2' }, ...inputs),
+    el('div', { className: 'row' }, el('button', { type: 'button', className: 'btn', textContent: 'Save this week', onclick: () => { const w = { week: wk.value }; COLS.forEach(([k]) => w[k] = form[k].value); if (!COLS.some(([k]) => n(w[k]))) return; A.weeks = A.weeks.filter(x => x.week !== w.week).concat(w).sort((a, b) => a.week < b.week ? 1 : -1); save(); go('track'); window.scrollTo({ top: 0, behavior: 'smooth' }); } })),
+    A.weeks.length ? el('div', { style: 'overflow-x:auto;margin-top:24px' }, el('table', {}, el('tr', {}, el('th', { textContent: 'Week' }), ...COLS.map(([, l]) => el('th', { textContent: l })), el('th')),
+      ...A.weeks.map(w => el('tr', {}, el('td', { textContent: new Date(w.week + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }), ...COLS.map(([k]) => el('td', { textContent: fmt(n(w[k])) })), el('td', {}, el('button', { type: 'button', textContent: '✕', ariaLabel: 'Delete week', onclick: () => { if (confirm('Delete this week?')) { A.weeks = A.weeks.filter(x => x !== w); save(); go('track'); } } })))))) : null,
+  ];
+}
+
+// ---------- media kit
+const THEMES = { Espresso: ['#3B2A21', '#CBB59C', '#FFFFFF'], Blush: ['#8E4A57', '#F2CBD1', '#FFFFFF'], Sage: ['#3E5245', '#B9C8B4', '#FFFFFF'], Navy: ['#1D2B4F', '#A9BCE0', '#FFFFFF'] };
+function wrap(c, text, x, y, w, lh, max = 9) { const words = String(text).split(' '); let line = '', i = 0; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (c.measureText(t).width > w && line) { if (++i >= max) { c.fillText(line + '…', x, y); return y + lh; } c.fillText(line, x, y); y += lh; line = wd; } else line = t; } if (line) c.fillText(line, x, y); return y + lh; }
+function kitCanvas() {
+  const [c1, c2, bg] = THEMES[K.theme] || THEMES.Espresso, cv = el('canvas', { width: 1080, height: 2400 }), c = cv.getContext('2d'), F = 'Inter Tight, system-ui, sans-serif', ink = '#2A1A11', t = totals();
+  c.fillStyle = bg; c.fillRect(0, 0, 1080, 2400); c.fillStyle = c1; c.fillRect(0, 0, 1080, 360);
+  c.fillStyle = '#fff'; c.font = `600 28px ${F}`; c.fillText('MEDIA KIT', 72, 100); c.font = `800 76px ${F}`; c.fillText(K.name || 'Your name', 72, 190);
+  c.font = `500 34px ${F}`; c.globalAlpha = .9; wrap(c, [K.handle, K.niche].filter(Boolean).join(' · '), 72, 250, 936, 42, 2); c.globalAlpha = 1;
+  let y = 440; const lab = s => { c.fillStyle = c1; c.font = `600 24px ${F}`; c.fillText(s.toUpperCase(), 72, y); y += 48; };
+  const nums = [[K.tt, 'TikTok'], [K.ig, 'Instagram'], [K.yt, 'YouTube'], [K.avg, 'avg views']].filter(([v]) => v);
+  if (nums.length) { lab('My audience'); const w = 936 / nums.length; nums.forEach(([v, l], i) => { c.fillStyle = c2; c.beginPath(); c.roundRect(72 + i * w, y - 10, w - 16, 130, 24); c.fill(); c.fillStyle = ink; c.font = `800 46px ${F}`; c.fillText(fmt(n(v)), 96 + i * w, y + 58); c.font = `500 24px ${F}`; c.fillText(l, 96 + i * w, y + 96); }); y += 200; }
+  if (K.who) { c.fillStyle = ink; c.font = `500 32px ${F}`; y = wrap(c, 'Who watches: ' + K.who, 72, y, 936, 42, 2) + 24; }
+  const res = [t.clicks && `${fmt(t.clicks)} link clicks`, t.sales && `${fmt(t.sales)} sales`, t.spk && `${t.spk.toFixed(1)} sends per 1,000 views`, t.comments && `${fmt(t.comments)} comments`].filter(Boolean);
+  if (res.length || K.results) { lab(t.weeks > 1 ? `Results (last ${t.weeks} weeks)` : t.weeks ? 'Results (this week)' : 'Results'); c.fillStyle = ink; c.font = `800 38px ${F}`; if (res.length) y = wrap(c, res.join(' · '), 72, y, 936, 48, 3); c.font = `500 32px ${F}`; if (K.results) y = wrap(c, K.results, 72, y + 6, 936, 42, 3); y += 26; }
+  const best = [1, 2, 3].map(i => [K['b' + i], K['r' + i]]).filter(([a]) => a);
+  if (best.length) { lab('Best videos'); best.forEach(([a, b]) => { c.fillStyle = ink; c.font = `600 32px ${F}`; y = wrap(c, '• ' + a + (b ? ': ' + b : ''), 72, y, 936, 42, 2) + 10; }); y += 16; }
+  if (K.series) { lab('My series'); c.fillStyle = ink; c.font = `800 36px ${F}`; y = wrap(c, K.series, 72, y, 936, 44, 2) + 20; }
+  y = Math.max(y + 30, 1100); c.fillStyle = c1; c.beginPath(); c.roundRect(72, y, 936, 92, 46); c.fill(); c.fillStyle = '#fff'; c.font = `600 32px ${F}`; c.textAlign = 'center'; c.fillText(K.email ? 'Work with me: ' + K.email : 'Add your email', 540, y + 58); c.textAlign = 'left';
+  const out = el('canvas', { width: 1080, height: y + 164 }); out.getContext('2d').drawImage(cv, 0, 0); return out;
+}
+function kit() {
+  const box = el('div'), draw = () => box.replaceChildren(kitCanvas());
+  const dl = el('button', { type: 'button', className: 'btn', textContent: 'Save my media kit' });
+  dl.onclick = () => { draw(); box.firstChild.toBlob(b => { const fl = new File([b], 'media-kit.png', { type: 'image/png' }); if (navigator.canShare?.({ files: [fl] })) navigator.share({ files: [fl] }).catch(() => {}); else { const a = el('a', { href: URL.createObjectURL(b), download: 'media-kit.png' }); document.body.append(a); a.click(); a.remove(); } }); };
+  const th = el('div', { className: 'chips' }, ...Object.keys(THEMES).map(k => el('button', { type: 'button', className: 'chip', textContent: k, ariaPressed: (K.theme || 'Espresso') === k, onclick: e => { K.theme = k; save(); th.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === e.target)); draw(); } })));
+  setTimeout(draw);
+  return [el('h2', { textContent: 'Your one-page media kit' }), el('p', { className: 'sub', textContent: 'Fill in what you have. Your results come from the Track tab. Tap "Update the picture" to see changes.' }),
+    f('name', 'e.g. Ada Bakes', { l: 'Your name or page name' }), f('handle', '@yourhandle', { l: 'Your handle' }), f('niche', 'e.g. 20-minute dinners for busy mums', { l: 'What your videos are about' }),
+    f('who', 'e.g. women 25 to 40 in the UK and US', { l: 'Who watches you' }),
+    el('div', { className: 'grid2' }, f('tt', '0', { l: 'TikTok followers', num: 1 }), f('ig', '0', { l: 'Instagram followers', num: 1 }), f('yt', '0', { l: 'YouTube subscribers', num: 1 }), f('avg', '0', { l: 'Average views', num: 1 })),
+    f('results', 'e.g. My sunscreen video got 140 comments asking for the link', { l: 'Your proudest result (optional)', area: 1, max: 160 }),
+    f('b1', 'Video title', { l: 'Best video 1' }), f('r1', 'What happened, e.g. 45K views, 300 sends', {}), f('b2', 'Video title', { l: 'Best video 2' }), f('r2', 'What happened', {}), f('b3', 'Video title', { l: 'Best video 3' }), f('r3', 'What happened', {}),
+    f('series', 'e.g. Four Sunday Dinners, every Sunday', { l: 'Your series (optional)' }), f('email', 'you@email.com', { l: 'Your work email' }),
+    el('label', { className: 'lab', textContent: 'Colours' }), th,
+    el('div', { className: 'row' }, el('button', { type: 'button', className: 'btn soft', textContent: 'Update the picture', onclick: draw }), dl), box,
+    el('p', { className: 'note', textContent: 'Attach the saved picture to your emails and DMs to brands.' })];
+}
+
+// ---------- messages
+function msgs() {
+  const t = totals(), B = (v, ph) => v || `[${ph}]`, name = B(K.name, 'your name'), niche = B(K.niche, 'what your videos are about'), who = B(K.who, 'who watches you');
+  const proof = [t.clicks && `${fmt(t.clicks)} link clicks`, t.sales && `${fmt(t.sales)} sales`, t.spk && `${t.spk.toFixed(1)} sends for every 1,000 views`].filter(Boolean);
+  const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+  const nums = proof.length ? `${t.weeks > 1 ? `In the last ${t.weeks} weeks` : 'This week'}, my videos brought ${and(proof)}.` : '[Your results, e.g. "My video about your sunscreen got 140 comments asking for the link."]';
+  const M = [
+    ['Pitch a brand (email)', 'Lead with results, never with follower count.', `Subject: ${name} x [Brand]: content that sells\n\nHi [Brand] team,\n\nI'm ${name}. I make videos about ${niche} for ${who}.\n\nI already use and love your [product]. ${nums}${K.results ? '\n\n' + K.results + '.' : ''}\n\nI'd love to create content for [Brand] that sends people straight to your product. My media kit is attached.\n\nWould you be open to a quick chat this week?\n\n${name}${K.email ? '\n' + K.email : ''}`],
+    ['Pitch a four-week series', 'Brands are moving toward series. More time in front of your audience, a bigger and steadier payment for you.', `Subject: A four-week series idea for [Brand]\n\nHi [Brand] team,\n\nI'm ${name}, and I make videos about ${niche}. I have an idea for [Brand]: "[Series name]", four episodes, one every [day], each one using [product] in a real way.\n\nA series keeps your product in front of my audience for a whole month, instead of one post that disappears in a day. ${nums}\n\nMy media kit is attached. Can I send you the four episode ideas?\n\n${name}`],
+    ['Follow up (after 5 days)', 'Most deals happen on the follow-up. Keep it short.', `Hi [Brand] team, just bringing this back to the top of your inbox. I'd still love to work with you on [idea]. Happy to send examples or the episode plan. Thank you!\n\n${name}`],
+    ['Reply to "LINK" comments (DM)', 'Use this when someone comments your keyword. Every DM is a person who wanted to buy.', `Hey! Here's the link you asked for: [link]\n\nI use it for [how you use it], and honestly it's the one I keep going back to. Let me know what you think when you try it.`],
+    ['Public reply under the comment', 'This shows other viewers that commenting works, so more people comment.', `Sent to your DMs!`],
+    ['When a customer asks the price (DM)', 'For small business owners. Answer fast, give the price, make the next step easy.', `Hi [name]! Thank you for asking. [Product] is [price], and [what's included]. Most people get [popular option]. Do you want me to send you the order link?`],
+    ['Ask a happy customer for a review', 'Social proof: people trust what other people are using.', `Hi [name], I'm so glad [product/service] helped you! Would you mind sending me a short voice note or a few lines on how it went? I'd love to share it (I can leave your name out if you prefer).`],
+    ['Invite followers to a small meetup', 'Hosting turns you from a guest into the host. Five people is enough.', `Hi! You always show up in my comments, and I'd love to meet you. I'm getting a few of us together at [place] on [day and time] for [coffee / a walk / a picnic]. No pressure at all. Want to come?`],
+  ];
+  return [el('h2', { textContent: 'Ready messages' }), el('p', { className: 'sub', textContent: 'Your name and numbers fill in by themselves. Change anything in [brackets] before you send.' }),
+    ...M.map(([h, s, body]) => { const b = el('button', { type: 'button', className: 'btn soft copy', textContent: 'Copy' }); b.onclick = () => navigator.clipboard?.writeText(body).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500); }, () => 0);
+      return el('div', { className: 'card' }, el('h3', { textContent: h }), el('p', { className: 'note', textContent: s }), el('p', { className: 'msg', textContent: body, style: 'margin-top:12px' }), b); })];
+}
+
+const tabs = document.querySelectorAll('.tabs button');
+function go(t) { A.tab = t; save(); tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); $app.replaceChildren(...(t === 'kit' ? kit() : t === 'msg' ? msgs() : track())); }
+tabs.forEach(b => b.onclick = () => { go(b.dataset.t); window.scrollTo({ top: 0 }); });
+document.fonts?.load('800 40px "Inter Tight"').finally(() => go(A.tab));
+})();
+</script>
+</body>
+</html>

@@ -117,7 +117,8 @@ function open(w) {
   if (k.type === 'link') b = act(k.button, { href: k.url, onclick: () => track('click', w === 'ads' ? 'Ad Academy' : k.title) });
   if (k.type === 'freebie') {
     if (k.file) b = act('Open my freebie', { type: 'button', onclick: () => { track('click', k.title); reader(w, true); } });
-    const nm = el('input', { id: 'subname', placeholder: 'First name', autocomplete: 'given-name', maxLength: 40, ariaLabel: 'First name' }), inp = el('input', { type: 'email', id: 'subemail', placeholder: 'Your email', autocomplete: 'email', ariaLabel: 'Your email' }), msg = el('p', { textContent: k.file ? 'Want the next one too? Leave your name and email.' : 'This one is almost ready. Leave your name and email and I\'ll send it to you.' });
+    else if (k.url) b = act('Open my freebie', { href: k.url, onclick: () => track('click', k.title) });
+    const nm = el('input', { id: 'subname', placeholder: 'First name', autocomplete: 'given-name', maxLength: 40, ariaLabel: 'First name' }), inp = el('input', { type: 'email', id: 'subemail', placeholder: 'Your email', autocomplete: 'email', ariaLabel: 'Your email' }), msg = el('p', { textContent: k.file || k.url ? 'Want the next one too? Leave your name and email.' : 'This one is almost ready. Leave your name and email and I\'ll send it to you.' });
     const f = el('form', { noValidate: true, onsubmit: async e => { e.preventDefault(); const r = await api('subscribe', { name: nm.value, email: inp.value, keyword: w, source: B.source }).catch(() => ({})); if (r.ok) { track('click', 'Joined email list'); f.remove(); msg.textContent = "You're in. Thank you!"; } else msg.textContent = r.error || 'That did not work. Please try again.'; } }, nm, inp, el('button', { className: 'btn', textContent: 'Send' }));
     more = el('div', { className: 'more' }, msg, f);
   }
