@@ -120,7 +120,7 @@ function msgs() {
 }
 
 const tabs = document.querySelectorAll('.tabs button');
-function go(t) { A.tab = t; save(); tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); $app.replaceChildren(...(t === 'kit' ? kit() : t === 'msg' ? msgs() : track())); }
+function go(t) { A.tab = t; save(); tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); $app.replaceChildren(...(t === 'kit' ? kit() : t === 'msg' ? msgs() : track()).filter(x => x != null && x !== false)); }
 tabs.forEach(b => b.onclick = () => { go(b.dataset.t); window.scrollTo({ top: 0 }); });
 document.fonts?.load('800 40px "Inter Tight"').finally(() => go(A.tab));
 })();
