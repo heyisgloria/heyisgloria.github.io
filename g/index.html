@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Save to Gigi</title>
+<style>
+body{margin:0;font-family:-apple-system,"Inter",Roboto,Arial,sans-serif;background:linear-gradient(160deg,#FFE3EC,#FFF4C9);min-height:100vh;color:#2A1A20;display:flex;align-items:center;justify-content:center}
+.c{background:#fff;border-radius:26px;padding:24px 22px;margin:20px;max-width:420px;width:100%;box-shadow:0 12px 40px rgba(42,26,32,.12)}
+.t{font-size:12px;letter-spacing:1px;font-weight:700;color:#C2577A}
+h1{font-size:24px;margin:6px 0 2px;line-height:1.2}.o{color:#7a6a70;margin:0 0 14px}
+.r{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #f1e6ea;font-size:14px}.r b{color:#7a6a70;font-weight:600}.r span{text-align:right}
+a.btn{display:block;text-align:center;background:#F28AB0;color:#fff;font-weight:700;font-size:17px;padding:16px;border-radius:16px;text-decoration:none;margin-top:18px}
+.s{font-size:12.5px;color:#7a6a70;text-align:center;margin-top:12px;line-height:1.5}.e{text-align:center}
+</style></head><body><div class="c" id="c"></div>
+<script>
+var h=location.hash.slice(1),p={};h.split('&').forEach(function(x){var i=x.indexOf('=');if(i>0)try{p[x.slice(0,i)]=decodeURIComponent(x.slice(i+1).replace(/\+/g,'%2B'))}catch(e){}});
+var c=document.getElementById('c'),esc=function(s){return String(s).replace(/[&<>"]/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})};
+if(!p.n){c.innerHTML='<div class="e"><div class="t">GIGI</div><h1>Nothing to save</h1><p class="o">Open this from a Save to Gigi link in Claude.</p></div>'}
+else{var rows=[['Type',p.t],['What you get',p.v],['Deadline',p.d],['Applied on',p.a],['Result expected',p.r],['Email used',p.e]].filter(function(r){return r[1]});
+c.innerHTML='<div class="t">SAVE TO GIGI · OPPORTUNITIES</div><h1>'+esc(p.n)+'</h1><p class="o">'+esc(p.o||'')+'</p>'+rows.map(function(r){return '<div class="r"><b>'+r[0]+'</b><span>'+esc(r[1])+'</span></div>'}).join('')+
+'<a class="btn" href="intent://add?'+h+'#Intent;scheme=gigi;package=com.espressostudio.gigi;end">Open in Gigi 🐩</a><p class="s">Gigi opens with everything filled in. Check it, then tap Save.<br>Needs Gigi 2.4 or newer.</p>'}
+</script></body></html>
