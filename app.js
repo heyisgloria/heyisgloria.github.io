@@ -104,6 +104,11 @@ $('collab').onclick = () => {                                            // some
   track('click', 'Collab with me'); const m = 'heyisgloria@gmail.com';
   navigator.clipboard?.writeText(m).then(() => $('csub').textContent = m + ' (copied)', () => $('csub').textContent = m);
 };
+// Android: open WhatsApp itself. TikTok blocks app links, and iPhones open WhatsApp from the normal link.
+$('camera').onclick = e => {
+  track('click', 'Camera waitlist'); const ua = navigator.userAgent, web = $('camera').href;
+  if (/Android/i.test(ua) && !/musical_ly|Bytedance|TikTok|trill/i.test(ua)) { e.preventDefault(); location.href = `intent://${web.replace('https://', '')}#Intent;scheme=https;package=com.whatsapp;S.browser_fallback_url=${encodeURIComponent(web)};end`; }
+};
 $('work').onclick = e => { e.preventDefault(); track('click', 'Work with me'); show('book', true); };
 $('share').onclick = async () => {
   track('click', 'Share'); const url = location.origin + '/';
